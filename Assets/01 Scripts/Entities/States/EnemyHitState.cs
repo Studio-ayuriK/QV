@@ -62,7 +62,7 @@ public class EnemyHitState : EnemyState
         {
             animator.Play(EnemyAnimationsData.Hit_A, 0, 0f);
         }
-        Debug.Log("hit 애니메이션 재 실행");
+        //Debug.Log("hit 애니메이션 재 실행");
     }
     public void AnimationFinished()
     {

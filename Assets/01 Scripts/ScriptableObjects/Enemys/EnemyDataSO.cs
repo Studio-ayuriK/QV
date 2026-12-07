@@ -1,6 +1,6 @@
 using UnityEngine;
 
-[CreateAssetMenu (fileName = "EnemyDataSO", menuName = "SOData/Enemy DataSO")]
+[CreateAssetMenu (fileName = "EnemyDataSO", menuName = "Scriptable Objects/Enemy Data")]
 public class EnemyDataSO : ScriptableObject
 {
     [Header("기본 능력치")]

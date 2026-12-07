@@ -153,6 +153,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   scanInterval: 0.2
+  fieldOfView: 120
+  forwardReference: {fileID: 8593412548506665763}
 --- !u!114 &8201122055299185855
 MonoBehaviour:
   m_ObjectHideFlags: 0

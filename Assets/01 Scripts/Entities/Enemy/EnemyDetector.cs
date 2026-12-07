@@ -8,6 +8,14 @@ public class EnemyDetector : MonoBehaviour
     [SerializeField] private LayerMask playerLayer;     // 감지 할 플레이어 레이어
     [SerializeField] private float scanInterval = 0.2f; // 스캔 간격
 
+    // 전방 감지 각도
+    [SerializeField, Range(0f, 360f)]
+    private float fieldOfView = 120f; // 기본값 120도
+
+    // 전방 방향을 참조할 Transform
+    [SerializeField]
+    private Transform forwardReference;
+
     public Transform Target { get; private set; }
 
     private readonly Collider[] results = new Collider[32];
@@ -41,14 +49,12 @@ public class EnemyDetector : MonoBehaviour
         if (Target != null)
         {
             if (!Target.gameObject.activeInHierarchy ||
-                GetHorizontalDistance(transform.position, Target.position) > detectionRange)
+                GetHorizontalDistance(transform.position, Target.position) > detectionRange
+                || !IsInFieldOfView(Target.position))
             {
                 Target = null;
             }
-            else
-            {
-                return;
-            }
+            else return;
         }
 
         int count = Physics.OverlapSphereNonAlloc(
@@ -75,6 +81,8 @@ public class EnemyDetector : MonoBehaviour
             if (!candidate.CompareTag("Player"))
                 continue;
 
+            if (!IsInFieldOfView(candidate.position)) continue;
+
             float distance = GetHorizontalDistance(transform.position, candidate.position);
 
             if (distance < nearestDistance)
@@ -84,6 +92,23 @@ public class EnemyDetector : MonoBehaviour
             }
         }
         Target = nearestTarget;
+    }
+
+    private bool IsInFieldOfView(Vector3 targetPosition)
+    {
+        Vector3 direction = targetPosition - transform.position;
+        direction.y = 0f;
+
+        // 적의 전방 방향
+        Transform reference = forwardReference != null ? forwardReference : transform;
+        Vector3 forward = reference.forward;
+        forward.y = 0f;
+
+        // 전방 방향과 타깃 방향 사이의 각도
+        float angle = Vector3.Angle(forward, direction);
+
+        // 시야각의 절반 이내 인지 확인
+        return angle <= fieldOfView * 0.5f;
     }
 
     private float GetHorizontalDistance(Vector3 position1, Vector3 position2)
@@ -96,7 +121,48 @@ public class EnemyDetector : MonoBehaviour
 
     private void OnDrawGizmosSelected()
     {
+        Vector3 origin = transform.position;
+
+        Transform reference =
+            forwardReference != null ? forwardReference : transform;
+
+        Vector3 forward = reference.forward;
+        forward.y = 0f;
+
+        if (forward.sqrMagnitude < 0.0001f)
+            return;
+
+        forward.Normalize();
+
         Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, detectionRange);
+
+        // 기존 감지 범위
+        Gizmos.DrawWireSphere(origin, detectionRange);
+
+        // 전방 시야각
+        float halfAngle = fieldOfView * 0.5f;
+
+        Vector3 leftDirection =
+            Quaternion.Euler(0f, -halfAngle, 0f) * forward;
+
+        Vector3 rightDirection =
+            Quaternion.Euler(0f, halfAngle, 0f) * forward;
+
+        Gizmos.color = Color.green;
+
+        Gizmos.DrawLine(
+            origin,
+            origin + leftDirection * detectionRange
+        );
+
+        Gizmos.DrawLine(
+            origin,
+            origin + rightDirection * detectionRange
+        );
+
+        Gizmos.DrawRay(
+            origin,
+            forward * detectionRange
+        );
     }
 }
