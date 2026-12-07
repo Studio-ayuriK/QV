@@ -18,7 +18,7 @@ public abstract class SkeletalEntity : MonoBehaviour {
 
     public bool IsDead { get; protected set; }
 
-    private bool isHealthInitialized;
+    private bool _isHealthInitialized;
 
     #endregion
 
@@ -39,13 +39,13 @@ public abstract class SkeletalEntity : MonoBehaviour {
         CurrentHealth = MaxHealth;
 
         IsDead = false;
-        isHealthInitialized = true;
+        _isHealthInitialized = true;
     }
 
     // 피해 받기
-    public virtual void TakeDamage(int damage)
+    public virtual void TakeDamage(int damage, SkeletalEntity attacker)
     {
-        if (!isHealthInitialized || IsDead || damage <= 0)
+        if (!_isHealthInitialized || IsDead || damage <= 0)
             return;
 
         CurrentHealth = Mathf.Max(0, CurrentHealth - damage);
@@ -62,7 +62,7 @@ public abstract class SkeletalEntity : MonoBehaviour {
         if (IsDead || target == null || target == this || damage <= 0)
             return;
 
-        target.TakeDamage(damage);
+        target.TakeDamage(damage, this);
     }
 
     // 공통 사망 처리

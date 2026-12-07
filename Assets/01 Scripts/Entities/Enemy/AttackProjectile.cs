@@ -96,7 +96,7 @@ public class AttackProjectile : MonoBehaviour
 
         if (target != null)
         {
-            target.TakeDamage(damage);
+            target.TakeDamage(damage, owner); 
 
             //Debug.Log(
             //    $"{target.name}에게 투사체 피해 {damage}"

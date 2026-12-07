@@ -14,12 +14,14 @@ public class EnemyDetector : MonoBehaviour
 
     // 전방 방향을 참조할 Transform
     [SerializeField]
-    private Transform forwardReference;
+    private Transform _forwardReference;
 
     public Transform Target { get; private set; }
 
     private readonly Collider[] results = new Collider[32];
     private float scanTimer;
+    private bool _isDamageAggroTarget;
+
 
     private void Awake()
     {
@@ -48,18 +50,27 @@ public class EnemyDetector : MonoBehaviour
         // 기존 타깃 유효성 확인
         if (Target != null)
         {
-            if (!Target.gameObject.activeInHierarchy ||
-                GetHorizontalDistance(transform.position, Target.position) > detectionRange
-                || !IsInFieldOfView(Target.position))
+            bool isTargetInvalid = !Target.gameObject.activeInHierarchy ||
+                GetHorizontalDistance(transform.position, Target.position) > detectionRange;
+
+            // 시야각 확인
+            if (!_isDamageAggroTarget && !IsInFieldOfView(Target.position))
             {
-                Target = null;
+                isTargetInvalid = true;
             }
             else return;
         }
+        else
+        {
+            _isDamageAggroTarget = false;
+        }
 
+        // 원형 범위 내 플레이어 감지
         int count = Physics.OverlapSphereNonAlloc(
-            transform.position, detectionRange,
-            results, playerLayer,
+            transform.position, 
+            detectionRange,
+            results, 
+            playerLayer,
             QueryTriggerInteraction.Collide
         );
 
@@ -91,6 +102,7 @@ public class EnemyDetector : MonoBehaviour
                 nearestTarget = candidate;
             }
         }
+
         Target = nearestTarget;
     }
 
@@ -100,7 +112,7 @@ public class EnemyDetector : MonoBehaviour
         direction.y = 0f;
 
         // 적의 전방 방향
-        Transform reference = forwardReference != null ? forwardReference : transform;
+        Transform reference = _forwardReference != null ? _forwardReference : transform;
         Vector3 forward = reference.forward;
         forward.y = 0f;
 
@@ -119,12 +131,33 @@ public class EnemyDetector : MonoBehaviour
         return Vector3.Distance(position1, position2);
     }
 
+    public bool TrySetTargetFromDamage(SkeletalEntity attacker)
+    {
+        if (attacker == null || attacker.IsDead)
+            return false;
+
+        Transform attackerTransform = attacker.transform.root;
+
+        if (!attackerTransform.CompareTag("Player")) return false;
+
+        float distance = GetHorizontalDistance(transform.position, attackerTransform.position);
+
+        if (distance > detectionRange) return false;
+
+        Target = attackerTransform;
+        
+        _isDamageAggroTarget = true;
+    
+        return true;
+
+    }
+
     private void OnDrawGizmosSelected()
     {
         Vector3 origin = transform.position;
 
         Transform reference =
-            forwardReference != null ? forwardReference : transform;
+            _forwardReference != null ? _forwardReference : transform;
 
         Vector3 forward = reference.forward;
         forward.y = 0f;

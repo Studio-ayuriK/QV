@@ -30,9 +30,9 @@ public class EnemyCombat : CombatBase
 
     #region Components
 
-    private Enemy enemy;
-    private EnemyDetector detector;
-    private Animator animator;
+    private Enemy _enemy;
+    private EnemyDetector _detector;
+    private Animator _animator;
 
     #endregion
 
@@ -64,21 +64,21 @@ public class EnemyCombat : CombatBase
 
         if (enemy == null) return false;
         
-        this.enemy = enemy;
+        this._enemy = enemy;
         owner = enemy;
         
-        detector = enemy.GetComponent<EnemyDetector>();
-        animator = enemy.Animator;
+        _detector = enemy.GetComponent<EnemyDetector>();
+        _animator = enemy.Animator;
 
-        if (detector == null || animator == null) return false;
+        if (_detector == null || _animator == null) return false;
 
         //  공격용 Animator Layer 확인
-        attackLayerIndex = animator.GetLayerIndex(AttackLayerName);
+        attackLayerIndex = _animator.GetLayerIndex(AttackLayerName);
         if (attackLayerIndex < 0)
         {
             return false;
         }
-        animator.SetLayerWeight(attackLayerIndex, 0f);
+        _animator.SetLayerWeight(attackLayerIndex, 0f);
 
         // 근접 공격 전략 초기화
         meleeStrategy = new MeleeAttackStrategy();
@@ -108,7 +108,7 @@ public class EnemyCombat : CombatBase
         if (!isInitialized || !isAttacking)
             return;
 
-        if (enemy == null || enemy.IsDead)
+        if (_enemy == null || _enemy.IsDead)
         {
             EndAttack();
             return;
@@ -124,7 +124,7 @@ public class EnemyCombat : CombatBase
             if (PerformAttack())
             {
                 // 쿨다운이 0일 때 매 프레임 공격하는 것 방지
-                attackTimer = Mathf.Max(enemy.AttackCooldown, 0.05f);
+                attackTimer = Mathf.Max(_enemy.AttackCooldown, 0.05f);
             }
             else attackTimer = 0.1f; // 공격 실패 시 짧은 딜레이를 줘서 반복 공격 방지
         }
@@ -135,7 +135,7 @@ public class EnemyCombat : CombatBase
     // 공격 시작
     public void BeginAttack()
     {
-        if (!isInitialized || isAttacking || enemy.IsDead)
+        if (!isInitialized || isAttacking || _enemy.IsDead)
             return;
 
         isAttacking = true;
@@ -157,9 +157,9 @@ public class EnemyCombat : CombatBase
         attackTimer = 0f;
 
         // 공격 레이어 비활성화
-        if (animator != null && attackLayerIndex >= 0)
+        if (_animator != null && attackLayerIndex >= 0)
         {
-            animator.SetLayerWeight(attackLayerIndex, 0f);
+            _animator.SetLayerWeight(attackLayerIndex, 0f);
         }
     }
 
@@ -176,7 +176,7 @@ public class EnemyCombat : CombatBase
     // 공격 수행
     private bool PerformAttack()
     {
-        if (detector == null || animator == null)
+        if (_detector == null || _animator == null)
             return false;
 
         if (!TryGetTarget(out SkeletalEntity target))
@@ -218,23 +218,23 @@ public class EnemyCombat : CombatBase
     // 공격 애니메이션 실행
     private void PlayAttackAnimation(int stateHash)
     {
-        if (animator == null || attackLayerIndex < 0)
+        if (_animator == null || attackLayerIndex < 0)
             return;
 
-        if (!animator.HasState(attackLayerIndex, stateHash))
+        if (!_animator.HasState(attackLayerIndex, stateHash))
         {
             isAttackAnimationPlaying = false;
             return;
         }
 
         // 공격 레이어 활성화
-        animator.SetLayerWeight(attackLayerIndex, 1f);
+        _animator.SetLayerWeight(attackLayerIndex, 1f);
 
         hasExecutedAttack = false;
         isAttackAnimationPlaying = true;
 
         // 공격 애니메이션 재생
-        animator.CrossFade(
+        _animator.CrossFade(
             stateHash,
             crossFadeDuration,
             attackLayerIndex,
@@ -277,9 +277,9 @@ public class EnemyCombat : CombatBase
     {
         isAttackAnimationPlaying = false;
 
-        if (animator != null && attackLayerIndex >= 0)
+        if (_animator != null && attackLayerIndex >= 0)
         {
-            animator.SetLayerWeight(attackLayerIndex, 0f);
+            _animator.SetLayerWeight(attackLayerIndex, 0f);
         }
     }
 
@@ -290,7 +290,7 @@ public class EnemyCombat : CombatBase
     // 실제 근접 공격
     private void MeleeAttack()
     {
-        if (enemy.IsDead || hasExecutedAttack) return;
+        if (_enemy.IsDead || hasExecutedAttack) return;
 
         if (!TryGetTarget(out SkeletalEntity target)) return;
 
@@ -298,7 +298,7 @@ public class EnemyCombat : CombatBase
 
         hasExecutedAttack = true;
 
-        ExecuteAttack(meleeStrategy, target, enemy.AttackDamage);
+        ExecuteAttack(meleeStrategy, target, _enemy.AttackDamage);
     }
 
     #endregion
@@ -308,7 +308,7 @@ public class EnemyCombat : CombatBase
     // 실제 원거리 공격
     private void RangedAttack()
     {
-        if (enemy.IsDead || hasExecutedAttack) return;
+        if (_enemy.IsDead || hasExecutedAttack) return;
 
         if (!TryGetTarget(out SkeletalEntity target))
             return;
@@ -316,7 +316,7 @@ public class EnemyCombat : CombatBase
 
         hasExecutedAttack = true;
 
-        ExecuteAttack(rangedStrategy, target, enemy.AttackDamage);
+        ExecuteAttack(rangedStrategy, target, _enemy.AttackDamage);
     }
 
     #endregion
@@ -328,10 +328,10 @@ public class EnemyCombat : CombatBase
     {
         targetEntity = null;
 
-        if (enemy == null || enemy.IsDead || detector == null)
+        if (_enemy == null || _enemy.IsDead || _detector == null)
             return false;
 
-        Transform target = detector.Target;
+        Transform target = _detector.Target;
 
         if (target == null)
             return false;
@@ -339,7 +339,7 @@ public class EnemyCombat : CombatBase
         SkeletalEntity foundTarget =
             target.GetComponentInParent<SkeletalEntity>();
 
-        if (foundTarget == null || foundTarget == enemy) return false;
+        if (foundTarget == null || foundTarget == _enemy) return false;
 
         if (foundTarget.IsDead) return false;
 
@@ -348,7 +348,7 @@ public class EnemyCombat : CombatBase
             foundTarget.transform.position
         );
 
-        if (distance > enemy.AttackRange) return false;
+        if (distance > _enemy.AttackRange) return false;
 
         targetEntity = foundTarget;
 
