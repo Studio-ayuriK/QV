@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Unity.VisualScripting;
 using UnityEngine;
 using static SODungeonRoom;
@@ -56,8 +57,8 @@ public class DungeonGenerator
         }
         _numRoomOneWay = _numGateSurplus;
 
-        Queue<KeyValuePair<Transform, SODungeonRoom.GateData>> gateQueue = new();
-        foreach (SODungeonRoom.GateData gate in startRoomData.gateData) {
+        Queue<KeyValuePair<Transform, GateData>> gateQueue = new();
+        foreach (GateData gate in startRoomData.gateData) {
             gateQueue.Enqueue(new(startRoom.transform, gate));
         }
 
@@ -99,45 +100,13 @@ public class DungeonGenerator
                     case 0:
                         if (_numRoomTwoWay > 0) {
                             --_numRoomTwoWay;
-                            int roomIdx = Random.Range(0, roomArrTwoWay.Length);
-                            int initIdx = roomIdx;
-
-                            while (true) {
-                                bool flag = false;
-                                if (!instantiatedRoomIndexTwoWay.Contains(roomIdx)) {
-                                    SODungeonRoom roomData = roomArrTwoWay[roomIdx].GetComponent<DungeonRoomController>().GetRoomData();
-
-                                    foreach (var contenderGate in roomData.gateData) {
-                                        if (contenderGate.gateDirection == targetGateDir) {
-                                            flag = true;
-                                            instantiatedRoomIndexTwoWay.Add(roomIdx);
-
-                                            GameObject nextRoomObj = Object.Instantiate(roomArrTwoWay[roomIdx]) as GameObject;
-                                            nextRoomObj.name = roomArrTwoWay[roomIdx].name;
-                                            nextRoomObj.transform.position = gatePos - contenderGate.gateLocalPosition;
-
-                                            foreach (var nextGate in roomData.gateData) {
-                                                if (contenderGate.gateLocalPosition == nextGate.gateLocalPosition) continue;
-                                                gateQueue.Enqueue(new(nextRoomObj.transform, nextGate));
-                                            }
-
-                                            break;
-                                        }
-                                    }
-                                }
-
-                                if (flag) break;
-                                else {
-                                    roomIdx = (roomIdx + 1) % roomArrTwoWay.Length;
-
-                                    // 방 생성 실패 (한바퀴 돌았음에도 마땅한 후보 탐색 실패)
-                                    // 그대로 다시 게이트 데이터 큐에 넣기
-                                    if (initIdx == roomIdx) {
-                                        gateQueue.Enqueue(gatePair);
-                                        break;
-                                    }
-                                }
-                            }
+                            GenerateIndividualRoom(
+                                gatePos, 
+                                targetGateDir, 
+                                gatePair, 
+                                ref gateQueue, 
+                                roomArrTwoWay, 
+                                ref instantiatedRoomIndexTwoWay);
                             break;
                         }
                         else
@@ -146,45 +115,13 @@ public class DungeonGenerator
                     case 1:
                         if (_numRoomThreeWay > 0) {
                             --_numRoomThreeWay;
-                            int roomIdx = Random.Range(0, roomArrThreeWay.Length);
-                            int initIdx = roomIdx;
-
-                            while (true) {
-                                bool flag = false;
-                                if (!instantiatedRoomIndexThreeWay.Contains(roomIdx)) {
-                                    SODungeonRoom roomData = roomArrThreeWay[roomIdx].GetComponent<DungeonRoomController>().GetRoomData();
-
-                                    foreach (var contenderGate in roomData.gateData) {
-                                        if (contenderGate.gateDirection == targetGateDir) {
-                                            flag = true;
-                                            instantiatedRoomIndexThreeWay.Add(roomIdx);
-
-                                            GameObject nextRoomObj = Object.Instantiate(roomArrThreeWay[roomIdx]) as GameObject;
-                                            nextRoomObj.name = roomArrThreeWay[roomIdx].name;
-                                            nextRoomObj.transform.position = gatePos - contenderGate.gateLocalPosition;
-
-                                            foreach (var nextGate in roomData.gateData) {
-                                                if (contenderGate.gateLocalPosition == nextGate.gateLocalPosition) continue;
-                                                gateQueue.Enqueue(new(nextRoomObj.transform, nextGate));
-                                            }
-
-                                            break;
-                                        }
-                                    }
-                                }
-
-                                if (flag) break;
-                                else {
-                                    roomIdx = (roomIdx + 1) % roomArrThreeWay.Length;
-
-                                    // 방 생성 실패 (한바퀴 돌았음에도 마땅한 후보 탐색 실패)
-                                    // 그대로 다시 게이트 데이터 큐에 넣기
-                                    if (initIdx == roomIdx) {
-                                        gateQueue.Enqueue(gatePair);
-                                        break;
-                                    }
-                                }
-                            }
+                            GenerateIndividualRoom(
+                                gatePos, 
+                                targetGateDir, 
+                                gatePair, 
+                                ref gateQueue, 
+                                roomArrThreeWay, 
+                                ref instantiatedRoomIndexThreeWay);
                             break;
                         }
                         else
@@ -193,40 +130,59 @@ public class DungeonGenerator
             }
             // 말단 방들
             else {
-                while (true) {
-                    int roomIdx = Random.Range(0, roomArrOneWay.Length);
-                    int initIdx = roomIdx;
+                GenerateIndividualRoom(
+                    gatePos,
+                    targetGateDir,
+                    gatePair,
+                    ref gateQueue,
+                    roomArrOneWay,
+                    ref Unsafe.NullRef<HashSet<int>>());
+            }
+        }
+    }
 
-                    SODungeonRoom roomData = roomArrOneWay[roomIdx].GetComponent<DungeonRoomController>().GetRoomData();
+    private void GenerateIndividualRoom(Vector3 gatePos, GateDirection targetGateDir,
+        KeyValuePair<Transform, GateData> gatePair, ref Queue<KeyValuePair<Transform, GateData>> gateQueue,
+        Object[] roomArr, ref HashSet<int> instantiatedRoomIdices) {
+        int roomIdx = Random.Range(0, roomArr.Length);
+        int initIdx = roomIdx;
 
-                    bool flag = false;
-                    foreach (var contenderGate in roomData.gateData) {
-                        if (contenderGate.gateDirection == targetGateDir) {
-                            flag = true;
+        while (true) {
+            bool flag = false;
+            bool isDuplicateAvailable = Unsafe.IsNullRef(ref instantiatedRoomIdices);
+            bool isInstantiateAvailable = isDuplicateAvailable ? true : !instantiatedRoomIdices.Contains(roomIdx);
+            if (isInstantiateAvailable) {
+                SODungeonRoom roomData = roomArr[roomIdx].GetComponent<DungeonRoomController>().GetRoomData();
 
-                            GameObject nextRoomObj = Object.Instantiate(roomArrOneWay[roomIdx]) as GameObject;
-                            nextRoomObj.name = roomArrOneWay[roomIdx].name;
-                            nextRoomObj.transform.position = gatePos - contenderGate.gateLocalPosition;
+                foreach (var contenderGate in roomData.gateData) {
+                    if (contenderGate.gateDirection == targetGateDir) {
+                        flag = true;
+                        if (!isDuplicateAvailable)
+                            instantiatedRoomIdices.Add(roomIdx);
 
-                            foreach (var nextGate in roomData.gateData) {
-                                if (contenderGate.gateLocalPosition == nextGate.gateLocalPosition) continue;
-                                gateQueue.Enqueue(new(nextRoomObj.transform, nextGate));
-                            }
+                        GameObject nextRoomObj = Object.Instantiate(roomArr[roomIdx]) as GameObject;
+                        nextRoomObj.name = roomArr[roomIdx].name;
+                        nextRoomObj.transform.position = gatePos - contenderGate.gateLocalPosition;
 
-                            break;
+                        foreach (var nextGate in roomData.gateData) {
+                            if (contenderGate.gateLocalPosition == nextGate.gateLocalPosition) continue;
+                            gateQueue.Enqueue(new(nextRoomObj.transform, nextGate));
                         }
-                    }
 
-                    if (flag) break;
-                    else {
-                        roomIdx = (roomIdx + 1) % roomArrOneWay.Length;
-
-                        // 방 생성 실패 (한바퀴 돌았음에도 마땅한 후보 탐색 실패)
-                        // 사실 중복 신경 안쓰는 구조라 말단 방의 경우 지금은 실패할일 없음.
-                        if (initIdx == roomIdx) {
-                            break;
-                        }
+                        break;
                     }
+                }
+            }
+
+            if (flag) break;
+            else {
+                roomIdx = (roomIdx + 1) % roomArr.Length;
+
+                // 방 생성 실패 (한바퀴 돌았음에도 마땅한 후보 탐색 실패)
+                // 그대로 다시 게이트 데이터 큐에 넣기
+                if (initIdx == roomIdx) {
+                    gateQueue.Enqueue(gatePair);
+                    break;
                 }
             }
         }
