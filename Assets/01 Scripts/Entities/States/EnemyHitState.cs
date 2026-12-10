@@ -9,9 +9,9 @@ public class EnemyHitState : EnemyState
     public override void Enter()
     {
         isAnimationFinished = false;
-        EnemyController.Combat.CancelAttackForHit();     // 공격 정지
-        EnemyController.Movement.Stop();        // 이동 멈춤
-        EnemyController.Enemy.Animator.CrossFade(EnemyAnimationsData.Hit_A, 0.1f, 0);
+        EnemyController.combat.CancelAttackForHit();     // 공격 정지
+        EnemyController.movement.Stop();        // 이동 멈춤
+        EnemyController.enemy.Animator.CrossFade(EnemyAnimationsData.Hit_A, 0.1f, 0);
     }
 
     public override void Update()
@@ -19,44 +19,44 @@ public class EnemyHitState : EnemyState
         if (!isAnimationFinished)
             return;
 
-        if (EnemyController.Enemy.IsDead)
+        if (EnemyController.enemy.IsDead)
         {
-            EnemyStateMachine.ChangeState(EnemyController.DeadState);
+            EnemyStateMachine.ChangeState(EnemyController.deadState);
             return;
         }
 
-        Transform player = EnemyController.Detector.Target;
+        Transform player = EnemyController.detector.Target;
 
         if (player == null)
         {
-            EnemyStateMachine.ChangeState(EnemyController.IdleState);
+            EnemyStateMachine.ChangeState(EnemyController.idleState);
             return;
         }
 
         float distance = GetHorizontalDistance(EnemyController.transform.position, player.position);
 
-        float attackRange = EnemyController.Enemy.AttackRange;
+        float attackRange = EnemyController.enemy.AttackRange;
 
         if (distance <= attackRange)
         {
             EnemyStateMachine.ChangeState(
-                EnemyController.AttackState
+                EnemyController.attackState
             );
         }
         else
         {
             EnemyStateMachine.ChangeState(
-                EnemyController.ChaseState
+                EnemyController.chaseState
             );
         }
     }
     public void RestartHitAnimation()
     {
-        if (EnemyController.Enemy.IsDead) return;
+        if (EnemyController.enemy.IsDead) return;
 
         // 이전 애니메이션 종료 상태 초기화
         isAnimationFinished = false;
-        Animator animator = EnemyController.Enemy.Animator;
+        Animator animator = EnemyController.enemy.Animator;
 
         if(animator != null)
         {

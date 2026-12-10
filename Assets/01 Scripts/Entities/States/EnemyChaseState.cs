@@ -11,27 +11,27 @@ public class EnemyChaseState : EnemyState
     public override void Enter()
     {
         repathTimer = 0f;
-        EnemyController.Movement.Resume();
-        EnemyController.Enemy.Animator.CrossFade(EnemyAnimationsData.Run, 0.1f, 0);
+        EnemyController.movement.Resume();
+        EnemyController.enemy.Animator.CrossFade(EnemyAnimationsData.Run, 0.1f, 0);
     }
 
     public override void Update()
     {
-        Transform target = EnemyController.Detector.Target;
+        Transform target = EnemyController.detector.Target;
 
         // 플레이어를 놓친 경우
         if (target == null)
         {
-            EnemyStateMachine.ChangeState(EnemyController.IdleState);
+            EnemyStateMachine.ChangeState(EnemyController.idleState);
             return;
         }
 
         float distance = GetHorizontalDistance(EnemyController.transform.position, target.position);
 
         // 공격 사거리 진입
-        if (distance <= EnemyController.Enemy.AttackRange)
+        if (distance <= EnemyController.enemy.AttackRange)
         {
-            EnemyStateMachine.ChangeState(EnemyController.AttackState);
+            EnemyStateMachine.ChangeState(EnemyController.attackState);
             return;
         }
 
@@ -40,7 +40,7 @@ public class EnemyChaseState : EnemyState
 
         if (repathTimer <= 0f)
         {
-            EnemyController.Movement.SetDestination(target.position);
+            EnemyController.movement.SetDestination(target.position);
 
             repathTimer = RepathInterval;
         }
@@ -48,6 +48,6 @@ public class EnemyChaseState : EnemyState
 
     public override void Exit()
     {
-        EnemyController.Movement.Stop();
+        EnemyController.movement.Stop();
     }
 }

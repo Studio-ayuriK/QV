@@ -4,13 +4,13 @@ using UnityEngine;
 public class EnemyDetector : MonoBehaviour
 {
     [Header("Detection Settings")]
-    [SerializeField] private float detectionRange = 8f; // 감지 범위
-    [SerializeField] private LayerMask playerLayer;     // 감지 할 플레이어 레이어
-    [SerializeField] private float scanInterval = 0.2f; // 스캔 간격
+    [SerializeField] private float _detectionRange = 8f; // 감지 범위
+    [SerializeField] private LayerMask _playerLayer;     // 감지 할 플레이어 레이어
+    [SerializeField] private float _scanInterval = 0.2f; // 스캔 간격
 
     // 전방 감지 각도
     [SerializeField, Range(0f, 360f)]
-    private float fieldOfView = 120f; // 기본값 120도
+    private float _fieldOfView = 120f; // 기본값 120도
 
     // 전방 방향을 참조할 Transform
     [SerializeField]
@@ -18,14 +18,14 @@ public class EnemyDetector : MonoBehaviour
 
     public Transform Target { get; private set; }
 
-    private readonly Collider[] results = new Collider[32];
-    private float scanTimer;
+    private readonly Collider[] _players = new Collider[32];
+    private float _scanTimer;
     private bool _isDamageAggroTarget;
 
 
     private void Awake()
     {
-        if (playerLayer.value == 0)
+        if (_playerLayer.value == 0)
         {
             Debug.LogWarning(
                 $"{name}: Player LayerMask가 설정되지 않았습니다.",
@@ -37,11 +37,11 @@ public class EnemyDetector : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        scanTimer -= Time.deltaTime;
+        _scanTimer -= Time.deltaTime;
 
-        if (scanTimer > 0f) return;
+        if (_scanTimer > 0f) return;
 
-        scanTimer = scanInterval;
+        _scanTimer = _scanInterval;
         DetectPlayer();
     }
 
@@ -51,7 +51,7 @@ public class EnemyDetector : MonoBehaviour
         if (Target != null)
         {
             bool isTargetInvalid = !Target.gameObject.activeInHierarchy ||
-                GetHorizontalDistance(transform.position, Target.position) > detectionRange;
+                GetHorizontalDistance(transform.position, Target.position) > _detectionRange;
 
             // 시야각 확인
             if (!_isDamageAggroTarget && !IsInFieldOfView(Target.position))
@@ -68,9 +68,9 @@ public class EnemyDetector : MonoBehaviour
         // 원형 범위 내 플레이어 감지
         int count = Physics.OverlapSphereNonAlloc(
             transform.position, 
-            detectionRange,
-            results, 
-            playerLayer,
+            _detectionRange,
+            _players, 
+            _playerLayer,
             QueryTriggerInteraction.Collide
         );
 
@@ -79,7 +79,7 @@ public class EnemyDetector : MonoBehaviour
 
         for (int i = 0; i < count; i++)
         {
-            Collider hit = results[i];
+            Collider hit = _players[i];
 
             if (hit == null) continue;
 
@@ -120,7 +120,7 @@ public class EnemyDetector : MonoBehaviour
         float angle = Vector3.Angle(forward, direction);
 
         // 시야각의 절반 이내 인지 확인
-        return angle <= fieldOfView * 0.5f;
+        return angle <= _fieldOfView * 0.5f;
     }
 
     private float GetHorizontalDistance(Vector3 position1, Vector3 position2)
@@ -142,7 +142,7 @@ public class EnemyDetector : MonoBehaviour
 
         float distance = GetHorizontalDistance(transform.position, attackerTransform.position);
 
-        if (distance > detectionRange) return false;
+        if (distance > _detectionRange) return false;
 
         Target = attackerTransform;
         
@@ -170,10 +170,10 @@ public class EnemyDetector : MonoBehaviour
         Gizmos.color = Color.yellow;
 
         // 기존 감지 범위
-        Gizmos.DrawWireSphere(origin, detectionRange);
+        Gizmos.DrawWireSphere(origin, _detectionRange);
 
         // 전방 시야각
-        float halfAngle = fieldOfView * 0.5f;
+        float halfAngle = _fieldOfView * 0.5f;
 
         Vector3 leftDirection =
             Quaternion.Euler(0f, -halfAngle, 0f) * forward;
@@ -185,17 +185,17 @@ public class EnemyDetector : MonoBehaviour
 
         Gizmos.DrawLine(
             origin,
-            origin + leftDirection * detectionRange
+            origin + leftDirection * _detectionRange
         );
 
         Gizmos.DrawLine(
             origin,
-            origin + rightDirection * detectionRange
+            origin + rightDirection * _detectionRange
         );
 
         Gizmos.DrawRay(
             origin,
-            forward * detectionRange
+            forward * _detectionRange
         );
     }
 }

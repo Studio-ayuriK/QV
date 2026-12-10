@@ -7,39 +7,39 @@ public class Enemy : SkeletalEntity
     #region Enemy Data
 
     [Header("Enemy Data")]
-    [SerializeField] private EnemyDataSO enemyData;
+    [SerializeField] private EnemyDataSO _enemyData;
 
-    private int attackDamage;
+    private int _attackDamage;
 
-    private float enemyMoveSpeed;
-    private float attackRange;
-    private float attackCooldown;
+    private float _enemyMoveSpeed;
+    private float _attackRange;
+    private float _attackCooldown;
 
-    public int AttackDamage => attackDamage;
-    public float MoveSpeed => enemyMoveSpeed;
-    public float AttackRange => attackRange;
-    public float AttackCooldown => attackCooldown;
+    public int AttackDamage => _attackDamage;
+    public float MoveSpeed => _enemyMoveSpeed;
+    public float AttackRange => _attackRange;
+    public float AttackCooldown => _attackCooldown;
     #endregion
 
-    private EnemyController enemyController;
-    private bool isInitialized;
+    private EnemyController _enemyController;
+    private bool _isInitialized;
 
     [Header("Gizmo Settings")]
     [SerializeField]
-    private Color attackRangeColor = Color.cyan;
+    private Color _attackRangeColor = Color.cyan;
 
     // 초기화
     public bool Initialize(EnemyController controller)
     {
-        if (isInitialized)
+        if (_isInitialized)
             return true;
 
-        if (controller == null || enemyData == null)
+        if (controller == null || _enemyData == null)
         {
             return false;
         }
 
-        enemyController = controller;
+        _enemyController = controller;
 
         if (_animator == null)
         {
@@ -57,9 +57,9 @@ public class Enemy : SkeletalEntity
         EnemyCopyData();
 
         // 부모 클래스의 공통 체력 초기화
-        InitializeHealth(enemyData.MaxHealth);
+        InitializeHealth(_enemyData.MaxHealth);
 
-        isInitialized = true;
+        _isInitialized = true;
 
         return true;
     }
@@ -67,11 +67,11 @@ public class Enemy : SkeletalEntity
     // SO 데이터 복사
     private void EnemyCopyData()
     {
-        attackDamage = enemyData.AttackDamage;
+        _attackDamage = _enemyData.AttackDamage;
 
-        enemyMoveSpeed = enemyData.MoveSpeed;
-        attackRange = enemyData.AttackRange;
-        attackCooldown = enemyData.AttackCooldown;
+        _enemyMoveSpeed = _enemyData.MoveSpeed;
+        _attackRange = _enemyData.AttackRange;
+        _attackCooldown = _enemyData.AttackCooldown;
     }
 
     // 사망 처리
@@ -82,14 +82,14 @@ public class Enemy : SkeletalEntity
         base.Die();
 
         // 몬스터 FSM을 죽은 상태로 전환
-        enemyController?.EnterDeadState();
+        _enemyController?.EnterDeadState();
     }
 
     public override void TakeDamage(int damage, SkeletalEntity attacker)
     {
         if(IsDead || damage <= 0) return;
 
-        enemyController?.Detector.TrySetTargetFromDamage(attacker);
+        _enemyController?.detector.TrySetTargetFromDamage(attacker);
 
         int previousHealth = CurrentHealth;
 
@@ -100,26 +100,26 @@ public class Enemy : SkeletalEntity
         if (CurrentHealth >= previousHealth || IsDead) return;
 
         // 공격자 감지 및 타겟 설정
-        enemyController?.Detector.TrySetTargetFromDamage(attacker);
+        _enemyController?.detector.TrySetTargetFromDamage(attacker);
 
         // 피격 상태 진입
-        enemyController?.EnterHitState();
+        _enemyController?.EnterHitState();
     }
 
     private void OnDrawGizmosSelected()
     {
-        if (enemyData == null)
+        if (_enemyData == null)
             return;
 
         DrawAttackRange(
             transform.position,
-            enemyData.AttackRange
+            _enemyData.AttackRange
         );
     }
 
     private void DrawAttackRange(Vector3 center, float radius)
     {
-        Gizmos.color = attackRangeColor;
+        Gizmos.color = _attackRangeColor;
 
         int segments = 48;
 

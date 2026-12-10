@@ -5,107 +5,107 @@ using UnityEngine;
 public class EnemyController : MonoBehaviour
 {
     #region Enemy AI
-    public Enemy Enemy { get; private set; }
-    public EnemyDetector Detector { get; private set; }     
-    public IEnemyMovement Movement { get; private set; }
-    public EnemyStateMachine StateMachine { get; private set; }
-    public EnemyCombat Combat { get; private set; }
+    public Enemy enemy { get; private set; }
+    public EnemyDetector detector { get; private set; }     
+    public IEnemyMovement movement { get; private set; }
+    public EnemyStateMachine stateMachine { get; private set; }
+    public EnemyCombat combat { get; private set; }
     #endregion
 
 
     #region Enemy State
-    public EnemyIdleState IdleState { get; private set; }           // 대기
-    public EnemyChaseState ChaseState { get; private set; }         // 추격
-    public EnemyAttackState AttackState { get; private set; }       // 공격
-    public EnemyHitState HitState { get; private set; }             // 피격
-    public EnemyDeadState DeadState { get; private set; }           // 죽음
+    public EnemyIdleState idleState { get; private set; }           // 대기
+    public EnemyChaseState chaseState { get; private set; }         // 추격
+    public EnemyAttackState attackState { get; private set; }       // 공격
+    public EnemyHitState hitState { get; private set; }             // 피격
+    public EnemyDeadState deadState { get; private set; }           // 죽음
     #endregion
 
     private void Awake()
     {
-        Enemy = GetComponent<Enemy>();
-        Detector = GetComponent<EnemyDetector>();
-        Combat = GetComponent<EnemyCombat>();   
-        Movement = GetComponent<NavMeshMovement>();
+        enemy = GetComponent<Enemy>();
+        detector = GetComponent<EnemyDetector>();
+        combat = GetComponent<EnemyCombat>();   
+        movement = GetComponent<NavMeshMovement>();
 
         // 필수 컴포넌트 확인
-        if (Enemy == null || Detector == null ||
-            Combat == null || Movement == null)
+        if (enemy == null || detector == null ||
+            combat == null || movement == null)
         {
             enabled = false;
             return;
         }
 
-        if (!Enemy.Initialize(this))
+        if (!enemy.Initialize(this))
         {
             enabled = false;
             return;
         }
 
-        if(!Combat.Initialize(Enemy))
+        if(!combat.Initialize(enemy))
         {
             enabled = false;
             return;
         }
 
         // 상태 머신 초기화
-        StateMachine = new EnemyStateMachine();
+        stateMachine = new EnemyStateMachine();
 
-        IdleState = new EnemyIdleState(this, StateMachine);
-        ChaseState = new EnemyChaseState(this, StateMachine);
-        AttackState = new EnemyAttackState(this, StateMachine);
-        HitState = new EnemyHitState(this, StateMachine);
-        DeadState = new EnemyDeadState(this, StateMachine);
+        idleState = new EnemyIdleState(this, stateMachine);
+        chaseState = new EnemyChaseState(this, stateMachine);
+        attackState = new EnemyAttackState(this, stateMachine);
+        hitState = new EnemyHitState(this, stateMachine);
+        deadState = new EnemyDeadState(this, stateMachine);
 
     }
 
     private void Start()
     {
-        if (Movement is NavMeshMovement navMeshMovement) navMeshMovement.Initialize(Enemy.MoveSpeed);
+        if (movement is NavMeshMovement navMeshMovement) navMeshMovement.Initialize(enemy.MoveSpeed);
 
-        StateMachine.Initialize(IdleState);
+        stateMachine.Initialize(idleState);
     }
 
     private void Update()
     {
-        StateMachine.Update();
+        stateMachine.Update();
     }
     
 
     // 죽은 상태 호출
     public void EnterDeadState()
     {
-        if (StateMachine == null || DeadState == null)
+        if (stateMachine == null || deadState == null)
             return;
 
-        StateMachine.ChangeState(DeadState);
+        stateMachine.ChangeState(deadState);
     }
 
     // 피격 상태 호출
     public void EnterHitState()
     {
-        if(Enemy == null || Enemy.IsDead) return;
+        if(enemy == null || enemy.IsDead) return;
 
-        if (StateMachine == null || HitState == null) return;
+        if (stateMachine == null || hitState == null) return;
         
         // 이미 hitState라면
-        if (StateMachine.CurrentState == HitState)
+        if (stateMachine.CurrentState == hitState)
         {
-            HitState.RestartHitAnimation();
+            hitState.RestartHitAnimation();
             return;
         }
 
         // 다른 상태라면
-        StateMachine.ChangeState(HitState);
+        stateMachine.ChangeState(hitState);
     }
     public void AnimationEvent_HitFinished()
     {
-        if (Enemy == null || Enemy.IsDead)
+        if (enemy == null || enemy.IsDead)
             return;
 
-        if (StateMachine == null || StateMachine.CurrentState != HitState) return;
+        if (stateMachine == null || stateMachine.CurrentState != hitState) return;
 
-        HitState?.AnimationFinished();
+        hitState?.AnimationFinished();
     }
 
 }

@@ -12,14 +12,14 @@ public class EnemyDeadState : EnemyState
 
     public override void Enter()
     {
-        EnemyController.Combat.EndAttack();
-        EnemyController.Movement.Stop();
-        EnemyController.Detector.enabled = false;
+        EnemyController.combat.EndAttack();
+        EnemyController.movement.Stop();
+        EnemyController.detector.enabled = false;
 
         Debug.Log($"{EnemyController.name}: DeadState 진입");
         // 추후 사망 애니메이션,
         // 충돌 비활성화 등의 처리를 추가.
-        EnemyController.Enemy.Animator.CrossFade(EnemyAnimationsData.Death, 0.1f, 0);
+        EnemyController.enemy.Animator.CrossFade(EnemyAnimationsData.Death, 0.1f, 0);
 
     }
 

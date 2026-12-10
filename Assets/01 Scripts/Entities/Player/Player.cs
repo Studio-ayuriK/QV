@@ -342,7 +342,7 @@ public class Player : SkeletalEntity {
             // Ground Check
             _owner.UpdatePosition();
 
-            // None Combat -> just move forward
+            // None combat -> just move forward
             if (_owner._currentStateCombat == PlayerStateCombat.Idle) {
                 if(_owner.SetMoveDirection(MoveDirection.Forward))
                     _owner._animator.CrossFade(AHRun, 0.1f);
@@ -361,7 +361,7 @@ public class Player : SkeletalEntity {
     }
 
 
-    //=================================== Combat States
+    //=================================== combat States
     private class IdleStateCombat : StateBase<Player> {
         public IdleStateCombat(Player owner) : base(owner) { }
 

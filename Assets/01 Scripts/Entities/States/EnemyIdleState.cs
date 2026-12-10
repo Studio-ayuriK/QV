@@ -8,27 +8,27 @@ public class EnemyIdleState : EnemyState
 
     public override void Enter()
     {
-        EnemyController.Movement.Stop();
-        EnemyController.Enemy.Animator.CrossFade(EnemyAnimationsData.Idle, 0.1f,0);
+        EnemyController.movement.Stop();
+        EnemyController.enemy.Animator.CrossFade(EnemyAnimationsData.Idle, 0.1f,0);
     }
 
     public override void Update()
     {
-        Transform target = EnemyController.Detector.Target;
+        Transform target = EnemyController.detector.Target;
 
         if (target == null) return;
 
         float distance = GetHorizontalDistance(EnemyController.transform.position, target.position);
 
-        if (distance <= EnemyController.Enemy.AttackRange)
+        if (distance <= EnemyController.enemy.AttackRange)
         {
-            EnemyStateMachine.ChangeState(EnemyController.AttackState);
+            EnemyStateMachine.ChangeState(EnemyController.attackState);
             return;
         }
 
-        if (EnemyController.Detector.Target != null)
+        if (EnemyController.detector.Target != null)
         {
-            EnemyStateMachine.ChangeState(EnemyController.ChaseState);
+            EnemyStateMachine.ChangeState(EnemyController.chaseState);
         }
     }
 }

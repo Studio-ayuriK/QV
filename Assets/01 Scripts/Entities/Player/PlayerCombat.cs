@@ -118,7 +118,7 @@ public class PlayerCombat : CombatBase
                 attackDamage
             );
 
-            //Debug.Log($"{target.name}에게 {attackDamage}의 피해를 입혔습니다.");
+            //Debug.Log($"{target.name}에게 {_attackDamage}의 피해를 입혔습니다.");
         }
 
         // 공격 범위 디버그 표시
