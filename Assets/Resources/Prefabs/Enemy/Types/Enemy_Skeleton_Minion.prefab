@@ -119,7 +119,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e3f96231e0531854a99d62a665e1aa60, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NavMeshMovement
-  stoppingDistance: 1.5
+  _stoppingDistance: 1.5
 --- !u!114 &7625846695441741262
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -134,8 +134,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   moveSpeed: 6
   rotationSpeed: 20
-  enemyData: {fileID: 11400000, guid: 38dfc8ed05e053c43a818cae342b9888, type: 2}
-  attackRangeColor: {r: 0, g: 1, b: 1, a: 1}
+  _enemyData: {fileID: 11400000, guid: 38dfc8ed05e053c43a818cae342b9888, type: 2}
+  _attackRangeColor: {r: 0, g: 1, b: 1, a: 1}
 --- !u!114 &5138957958697669757
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -148,13 +148,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 08f22c24ba507464381901892caac58d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyDetector
-  detectionRange: 8
-  playerLayer:
+  _detectionRange: 8
+  _playerLayer:
     serializedVersion: 2
     m_Bits: 64
-  scanInterval: 0.2
-  fieldOfView: 120
-  forwardReference: {fileID: 8593412548506665763}
+  _scanInterval: 0.2
+  _fieldOfView: 90
+  _forwardReference: {fileID: 0}
 --- !u!114 &8201122055299185855
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -167,11 +167,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dbb84e8aba4297141975c09267160026, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyCombat
-  attackType: 0
-  crossFadeDuration: 0.1
-  projectilePrefab: {fileID: 2345309099837984033, guid: f52f4b2676ddab248a673175b1a9b90a, type: 3}
-  projectileSpawnPoint: {fileID: 764723522884807274}
-  projectileAimHeight: 0.8
+  _attackType: 0
+  _crossFadeDuration: 0.1
+  _projectilePrefab: {fileID: 0}
+  _projectileSpawnPoint: {fileID: 0}
+  _projectileAimHeight: 0.8
 --- !u!114 &2260095586481513436
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -38,9 +38,17 @@ public class EnemyAttackState : EnemyState
         );
 
         //float exitRange = EnemyController.enemy.AttackRange + AttackExitBuffer;
-        // 공격 사거리 이탈
-        if (distance > EnemyController.enemy.AttackRange)
-            //if (distance > exitRange)
+        //if (distance > exitRange)
+
+        //// 공격 사거리 이탈
+        //if (distance > EnemyController.enemy.AttackRange)
+        //{
+        //    EnemyStateMachine.ChangeState(EnemyController.chaseState);
+        //    return;
+        //}
+
+        // 전방 공격 범위 이탈
+        if(!EnemyController.combat.IsTargetInAttackRange(target) )
         {
             EnemyStateMachine.ChangeState(EnemyController.chaseState);
             return;

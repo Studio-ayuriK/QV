@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class EnemyChaseState : EnemyState
 {
-    private float repathTimer;      // 경로 찾는 시간
+    private float _repathTimer;      // 경로 찾는 시간
     private const float RepathInterval = 0.2f;  //  재경로 탐색 시간
     public EnemyChaseState(EnemyController enemyController, EnemyStateMachine enemyStateMachine) : base(enemyController, enemyStateMachine)
     {
@@ -10,7 +10,7 @@ public class EnemyChaseState : EnemyState
 
     public override void Enter()
     {
-        repathTimer = 0f;
+        _repathTimer = 0f;
         EnemyController.movement.Resume();
         EnemyController.enemy.Animator.CrossFade(EnemyAnimationsData.Run, 0.1f, 0);
     }
@@ -29,20 +29,21 @@ public class EnemyChaseState : EnemyState
         float distance = GetHorizontalDistance(EnemyController.transform.position, target.position);
 
         // 공격 사거리 진입
-        if (distance <= EnemyController.enemy.AttackRange)
+        //if (distance <= EnemyController.enemy.AttackRange)
+        if(EnemyController.combat.IsTargetInAttackRange(target))
         {
             EnemyStateMachine.ChangeState(EnemyController.attackState);
             return;
         }
 
         // 일정 간격으로 목적지 갱신
-        repathTimer -= Time.deltaTime;
+        _repathTimer -= Time.deltaTime;
 
-        if (repathTimer <= 0f)
+        if (_repathTimer <= 0f)
         {
             EnemyController.movement.SetDestination(target.position);
 
-            repathTimer = RepathInterval;
+            _repathTimer = RepathInterval;
         }
     }
 

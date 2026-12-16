@@ -111,24 +111,80 @@ public class Enemy : SkeletalEntity
         if (_enemyData == null)
             return;
 
+        EnemyCombat _enemyCombat = GetComponent<EnemyCombat>();
+
+        if(_enemyCombat == null) return;
+
         DrawAttackRange(
             transform.position,
-            _enemyData.AttackRange
+            _enemyData.AttackRange,
+            _enemyCombat.AttackForward,
+            _enemyCombat.AttackAngle
         );
     }
 
-    private void DrawAttackRange(Vector3 center, float radius)
+    private const int GizmoArcSegments = 48;
+
+    private void DrawAttackRange(Vector3 center, float radius, Vector3 forward, float attackAngle)
     {
+        if (forward.sqrMagnitude < 0.0001f)
+            return;
+
+        forward.y = 0f;
+        forward.Normalize();
+
         Gizmos.color = _attackRangeColor;
 
-        int segments = 48;
+        // 360도 공격이면 원형으로 표시
+        if (attackAngle >= 360f)
+        {
+            DrawAttackRangeCircle(center, radius);
+            return;
+        }
 
+        float halfAngle = attackAngle * 0.5f;
+
+        // 부채꼴 시작 지점
+        Vector3 previousPoint =
+            center +
+            Quaternion.AngleAxis(-halfAngle, Vector3.up)
+            * forward * radius;
+
+        // 부채꼴 왼쪽 경계
+        Gizmos.DrawLine(center, previousPoint);
+
+        // 원호 그리기
+        for (int i = 1; i <= GizmoArcSegments; i++)
+        {
+            float angle =
+                -halfAngle +
+                attackAngle * i / GizmoArcSegments;
+
+            Vector3 direction =
+                Quaternion.AngleAxis(angle, Vector3.up)
+                * forward;
+
+            Vector3 nextPoint =
+                center + direction * radius;
+
+            Gizmos.DrawLine(previousPoint, nextPoint);
+
+            previousPoint = nextPoint;
+        }
+
+        // 부채꼴 오른쪽 경계
+        Gizmos.DrawLine(center, previousPoint);
+    }
+
+    private void DrawAttackRangeCircle(Vector3 center, float radius)
+    {
         Vector3 previousPoint =
             center + new Vector3(radius, 0f, 0f);
 
-        for (int i = 1; i <= segments; i++)
+        for (int i = 1; i <= GizmoArcSegments; i++)
         {
-            float angle = i * Mathf.PI * 2f / segments;
+            float angle =
+                i * Mathf.PI * 2f / GizmoArcSegments;
 
             Vector3 nextPoint = center + new Vector3(
                 Mathf.Cos(angle) * radius,

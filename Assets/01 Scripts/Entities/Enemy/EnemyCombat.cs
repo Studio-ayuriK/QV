@@ -26,6 +26,35 @@ public class EnemyCombat : CombatBase
     [SerializeField]
     private float _projectileAimHeight = 0.8f;
 
+    [Header("Directional Attack Settings")]
+    [SerializeField, Range(0f, 360f)]
+    private float _attackAngle = 90f;    // 전체 공격 각도
+
+    [SerializeField]
+    private Transform _attackDirectionReference;    // 공격 방향을 참조할 Transform
+
+    // 공격 전체 각도
+    public float AttackAngle => _attackAngle;
+
+    // 실제 공격 방향
+    public Vector3 AttackForward
+    {
+        get
+        {
+            Transform reference =
+                _attackDirectionReference != null
+                    ? _attackDirectionReference
+                    : transform;
+
+            Vector3 forward = reference.forward;
+            forward.y = 0f;
+
+            return forward.sqrMagnitude > 0.0001f
+                ? forward.normalized
+                : Vector3.zero;
+        }
+    }
+
     #endregion
 
     #region Components
@@ -322,6 +351,29 @@ public class EnemyCombat : CombatBase
     #endregion
 
     #region Target & Distance
+    // 전방 공격 범위 확인
+    public bool IsTargetInAttackRange(Transform target)
+    {
+        if (_enemy == null || target == null)
+            return false;
+
+        Vector3 direction = target.position - _enemy.transform.position;
+
+        direction.y = 0f;
+
+        // 공격 거리 확인
+        if (direction.magnitude > _enemy.AttackRange)
+            return false;
+
+        // 공격 방향 확인
+        Vector3 forward = AttackForward;
+
+        // 전방과 타깃 사이의 각도 확인
+        float angle = Vector3.Angle(forward, direction);
+
+        return angle <= _attackAngle * 0.5f;
+    }
+
 
     // 타깃 확인 및 사거리 검사
     private bool TryGetTarget(out SkeletalEntity targetEntity)
@@ -343,12 +395,17 @@ public class EnemyCombat : CombatBase
 
         if (foundTarget.IsDead) return false;
 
-        float distance = GetHorizontalDistance(
-            transform.position,
-            foundTarget.transform.position
-        );
+        // 거리 및 전방 각도 검사
+        if(!IsTargetInAttackRange(foundTarget.transform)) return false;
 
-        if (distance > _enemy.AttackRange) return false;
+        /* // 기존 코드
+        //float distance = GetHorizontalDistance(
+        //    transform.position,
+        //    foundTarget.transform.position
+        //);
+
+        //if (distance > _enemy.AttackRange) return false;
+        */
 
         targetEntity = foundTarget;
 
