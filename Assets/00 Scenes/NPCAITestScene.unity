@@ -3282,6 +3282,14 @@ PrefabInstance:
       propertyPath: fieldOfView
       value: 90
       objectReference: {fileID: 0}
+    - target: {fileID: 5138957958697669757, guid: 6c62a8473a1264144af4652983b78cd8, type: 3}
+      propertyPath: _fieldOfView
+      value: 90
+      objectReference: {fileID: 0}
+    - target: {fileID: 5138957958697669757, guid: 6c62a8473a1264144af4652983b78cd8, type: 3}
+      propertyPath: _playerLayer.m_Bits
+      value: 64
+      objectReference: {fileID: 0}
     - target: {fileID: 8593412548506665763, guid: 6c62a8473a1264144af4652983b78cd8, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
