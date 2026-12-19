@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using Unity.VisualScripting;
 using UnityEngine;
 using static SODungeonRoom;
 
@@ -19,19 +17,44 @@ public class DungeonGenerator
     private const string _prefabPathRoomTwoWay = "Prefabs/DungeonRooms/2Way";
     private const string _prefabPathRoomThreeWay = "Prefabs/DungeonRooms/3Way";
 
+    // Ground 타일 한 칸의 XZ 크기
+    private const float _cellSize = 2f;
+
+    private HashSet<KeyValuePair<int, int>> _occupiedCells = new();
+    private readonly Dictionary<GameObject, List<Vector3>> _roomGroundPositions = new();
+
     public void Generate() {
+        _occupiedCells.Clear();
+        _roomGroundPositions.Clear();
+        _numGateTotal = 0;
+        _numGateSurplus = 0;
+        _numRoomOneWay = 0;
+        _numRoomTwoWay = 0;
+        _numRoomThreeWay = 0;
+
         // 방 프리팹 일괄 로드
-        Object[] roomArrStart    = Resources.LoadAll(_prefabPathRoomStart, typeof(GameObject));
-        Object[] roomArrOneWay   = Resources.LoadAll(_prefabPathRoomOneWay, typeof(GameObject));
-        Object[] roomArrTwoWay   = Resources.LoadAll(_prefabPathRoomTwoWay, typeof(GameObject));
-        Object[] roomArrThreeWay = Resources.LoadAll(_prefabPathRoomThreeWay, typeof(GameObject));
+        GameObject[] roomArrStart    = Resources.LoadAll<GameObject>(_prefabPathRoomStart);
+        GameObject[] roomArrOneWay   = Resources.LoadAll<GameObject>(_prefabPathRoomOneWay);
+        GameObject[] roomArrTwoWay   = Resources.LoadAll<GameObject>(_prefabPathRoomTwoWay);
+        GameObject[] roomArrThreeWay = Resources.LoadAll<GameObject>(_prefabPathRoomThreeWay);
+
+        if (roomArrStart.Length == 0 || roomArrOneWay.Length == 0) {
+            Debug.LogWarning("시작 방 또는 말단 방 프리팹이 없습니다.");
+            return;
+        }
 
         _numGateSurplusLimit = roomArrOneWay.Length;
 
         // 시작 지점 방 우선 선정
-        Object startRoomPrefab = roomArrStart[Random.Range(0, roomArrStart.Length)];
-        GameObject startRoom = Object.Instantiate(startRoomPrefab) as GameObject;
+        GameObject startRoomPrefab = roomArrStart[Random.Range(0, roomArrStart.Length)];
+        if (!TryGetRoomCells(startRoomPrefab, Vector3.zero, out var startCells)) {
+            Debug.LogWarning("시작 방에 Ground 타일이 없습니다.");
+            return;
+        }
+
+        GameObject startRoom = Object.Instantiate(startRoomPrefab, Vector3.zero, Quaternion.identity);
         startRoom.name = startRoomPrefab.name;
+        _occupiedCells.UnionWith(startCells);
 
         SODungeonRoom startRoomData = startRoom.GetComponent<DungeonRoomController>().GetRoomData();
         _numGateTotal += startRoomData.gateData.Count;
@@ -39,11 +62,6 @@ public class DungeonGenerator
 
         // 사용할 방 개수 결정
         while (true) {
-            if (roomArrTwoWay.Length == _numRoomTwoWay &&
-                roomArrThreeWay.Length == _numRoomThreeWay) {
-                break;
-            }
-
             if (roomArrThreeWay.Length > _numRoomThreeWay &&
                 _numGateSurplus < _numGateSurplusLimit) {
                 ++_numRoomThreeWay;
@@ -54,6 +72,9 @@ public class DungeonGenerator
                 ++_numRoomTwoWay;
                 _numGateTotal += 1;
             }
+            else {
+                break;
+            }
         }
         _numRoomOneWay = _numGateSurplus;
 
@@ -62,129 +83,117 @@ public class DungeonGenerator
             gateQueue.Enqueue(new(startRoom.transform, gate));
         }
 
-        // 방 중복을 피하기 위한 확인용 (일단 말단 방은 제외.)
         HashSet<int> instantiatedRoomIndexTwoWay = new();
         HashSet<int> instantiatedRoomIndexThreeWay = new();
 
         while (gateQueue.Count > 0) {
-            KeyValuePair<Transform, GateData> gatePair = gateQueue.Peek();
-            gateQueue.Dequeue();
-
+            KeyValuePair<Transform, GateData> gatePair = gateQueue.Dequeue();
             GateData gateData = gatePair.Value;
-            Vector3 roomPos = gatePair.Key.position;
-            Vector3 gatePos = roomPos + gateData.gateLocalPosition;
-            GateDirection targetGateDir = GateDirection.PosZ;
-            switch (gateData.gateDirection) {
-                case GateDirection.PosZ:
-                    targetGateDir = GateDirection.NegZ;
-                    break;
-                case GateDirection.NegZ:
-                    targetGateDir = GateDirection.PosZ;
-                    break;
-                case GateDirection.PosX:
-                    targetGateDir = GateDirection.NegX;
-                    break;
-                case GateDirection.NegX:
-                    targetGateDir = GateDirection.PosX;
-                    break;
-            }
+            Vector3 gatePos = gatePair.Key.TransformPoint(gateData.gateLocalPosition);
+            GateDirection targetGateDir = GetOppositeDirection(gateData.gateDirection);
 
-            // 말단 방들을 제외한 중간방들
-            if (_numRoomTwoWay > 0 || _numRoomThreeWay > 0) {
-                int roomType = Random.Range(0, 2);
-
-                // 지금은 예외상황 없이 roomType이 정해지면 반드시 방 생성을 성공을 거의 무조건 기대중임.
-                // 때문에 생성 실패시 그냥 방 생성을 포기하는 방식으로 코드를 짜둠.
-                // 마음에 안드니까 수정 염두
-                switch (roomType) {
-                    case 0:
-                        if (_numRoomTwoWay > 0) {
-                            --_numRoomTwoWay;
-                            GenerateIndividualRoom(
-                                gatePos, 
-                                targetGateDir, 
-                                gatePair, 
-                                ref gateQueue, 
-                                roomArrTwoWay, 
-                                ref instantiatedRoomIndexTwoWay);
-                            break;
-                        }
-                        else
-                            goto case 1;
-
-                    case 1:
-                        if (_numRoomThreeWay > 0) {
-                            --_numRoomThreeWay;
-                            GenerateIndividualRoom(
-                                gatePos, 
-                                targetGateDir, 
-                                gatePair, 
-                                ref gateQueue, 
-                                roomArrThreeWay, 
-                                ref instantiatedRoomIndexThreeWay);
-                            break;
-                        }
-                        else
-                            goto case 0;
+            // 선택한 중간 방이 배치되지 않으면 다른 종류도 확인
+            bool tryTwoWayFirst = Random.Range(0, 2) == 0;
+            bool generated = false;
+            for (int i = 0; i < 2 && !generated; ++i) {
+                bool isTwoWay = i == 0 ? tryTwoWayFirst : !tryTwoWayFirst;
+                if (isTwoWay && _numRoomTwoWay > 0) {
+                    generated = GenerateIndividualRoom(gatePos, targetGateDir, ref gateQueue,
+                        roomArrTwoWay, instantiatedRoomIndexTwoWay);
+                    if (generated) --_numRoomTwoWay;
+                }
+                else if (!isTwoWay && _numRoomThreeWay > 0) {
+                    generated = GenerateIndividualRoom(gatePos, targetGateDir, ref gateQueue,
+                        roomArrThreeWay, instantiatedRoomIndexThreeWay);
+                    if (generated) --_numRoomThreeWay;
                 }
             }
-            // 말단 방들
-            else {
-                GenerateIndividualRoom(
-                    gatePos,
-                    targetGateDir,
-                    gatePair,
-                    ref gateQueue,
-                    roomArrOneWay,
-                    ref Unsafe.NullRef<HashSet<int>>());
+
+            // 중간 방을 놓을 수 없는 통로는 말단 방으로 마무리
+            if (!generated && _numRoomOneWay > 0) {
+                generated = GenerateIndividualRoom(gatePos, targetGateDir, ref gateQueue, roomArrOneWay, null);
+                if (generated) --_numRoomOneWay;
+            }
+
+            // 모든 후보가 실패한 통로는 다시 큐에 넣지 않음
+            if (!generated) {
+                Debug.LogWarning($"통로 {gatePos}에 배치할 수 있는 방이 없습니다.");
             }
         }
     }
 
-    private void GenerateIndividualRoom(Vector3 gatePos, GateDirection targetGateDir,
-        KeyValuePair<Transform, GateData> gatePair, ref Queue<KeyValuePair<Transform, GateData>> gateQueue,
-        Object[] roomArr, ref HashSet<int> instantiatedRoomIdices) {
+    private GateDirection GetOppositeDirection(GateDirection direction) {
+        switch (direction) {
+            case GateDirection.PosZ: return GateDirection.NegZ;
+            case GateDirection.NegZ: return GateDirection.PosZ;
+            case GateDirection.PosX: return GateDirection.NegX;
+            case GateDirection.NegX: return GateDirection.PosX;
+            default: return direction;
+        }
+    }
+
+    private bool GenerateIndividualRoom(Vector3 gatePos, GateDirection targetGateDir,
+        ref Queue<KeyValuePair<Transform, GateData>> gateQueue, GameObject[] roomArr,
+        HashSet<int> instantiatedRoomIndices) {
+        if (roomArr.Length == 0) return false;
+
         int roomIdx = Random.Range(0, roomArr.Length);
-        int initIdx = roomIdx;
+        for (int i = 0; i < roomArr.Length; ++i, roomIdx = (roomIdx + 1) % roomArr.Length) {
+            if (instantiatedRoomIndices != null && instantiatedRoomIndices.Contains(roomIdx)) continue;
 
-        while (true) {
-            bool flag = false;
-            bool isDuplicateAvailable = Unsafe.IsNullRef(ref instantiatedRoomIdices);
-            bool isInstantiateAvailable = isDuplicateAvailable ? true : !instantiatedRoomIdices.Contains(roomIdx);
-            if (isInstantiateAvailable) {
-                SODungeonRoom roomData = roomArr[roomIdx].GetComponent<DungeonRoomController>().GetRoomData();
+            GameObject roomPrefab = roomArr[roomIdx];
+            SODungeonRoom roomData = roomPrefab.GetComponent<DungeonRoomController>().GetRoomData();
+            foreach (GateData contenderGate in roomData.gateData) {
+                if (contenderGate.gateDirection != targetGateDir) continue;
 
-                foreach (var contenderGate in roomData.gateData) {
-                    if (contenderGate.gateDirection == targetGateDir) {
-                        flag = true;
-                        if (!isDuplicateAvailable)
-                            instantiatedRoomIdices.Add(roomIdx);
+                Vector3 roomPos = gatePos - contenderGate.gateLocalPosition;
+                if (!TryGetRoomCells(roomPrefab, roomPos, out var roomCells) ||
+                    _occupiedCells.Overlaps(roomCells)) continue;
 
-                        GameObject nextRoomObj = Object.Instantiate(roomArr[roomIdx]) as GameObject;
-                        nextRoomObj.name = roomArr[roomIdx].name;
-                        nextRoomObj.transform.position = gatePos - contenderGate.gateLocalPosition;
+                GameObject nextRoomObj = Object.Instantiate(roomPrefab, roomPos, Quaternion.identity);
+                nextRoomObj.name = roomPrefab.name;
+                _occupiedCells.UnionWith(roomCells);
+                instantiatedRoomIndices?.Add(roomIdx);
 
-                        foreach (var nextGate in roomData.gateData) {
-                            if (contenderGate.gateLocalPosition == nextGate.gateLocalPosition) continue;
-                            gateQueue.Enqueue(new(nextRoomObj.transform, nextGate));
-                        }
-
-                        break;
-                    }
+                foreach (GateData nextGate in roomData.gateData) {
+                    if (contenderGate.gateLocalPosition == nextGate.gateLocalPosition) continue;
+                    gateQueue.Enqueue(new(nextRoomObj.transform, nextGate));
                 }
-            }
 
-            if (flag) break;
-            else {
-                roomIdx = (roomIdx + 1) % roomArr.Length;
-
-                // 방 생성 실패 (한바퀴 돌았음에도 마땅한 후보 탐색 실패)
-                // 그대로 다시 게이트 데이터 큐에 넣기
-                if (initIdx == roomIdx) {
-                    gateQueue.Enqueue(gatePair);
-                    break;
-                }
+                return true;
             }
+        }
+
+        return false;
+    }
+
+    private bool TryGetRoomCells(GameObject roomPrefab, Vector3 roomPos,
+        out HashSet<KeyValuePair<int, int>> cells) {
+        cells = new();
+
+        if (!_roomGroundPositions.TryGetValue(roomPrefab, out List<Vector3> groundPositions)) {
+            groundPositions = new();
+            AddGroundPositions(roomPrefab.transform, "FirstFloor/Ground", groundPositions);
+            AddGroundPositions(roomPrefab.transform, "SecondFloor/Ground", groundPositions);
+            _roomGroundPositions.Add(roomPrefab, groundPositions);
+        }
+
+        foreach (Vector3 localPosition in groundPositions) {
+            Vector3 position = roomPos + localPosition;
+            int x = Mathf.FloorToInt(position.x / _cellSize);
+            int z = Mathf.FloorToInt(position.z / _cellSize);
+            cells.Add(new(x, z));
+        }
+
+        return cells.Count > 0;
+    }
+
+    private void AddGroundPositions(Transform room, string groundPath, List<Vector3> positions) {
+        Transform ground = room.Find(groundPath);
+        if (ground == null) return;
+
+        foreach (Transform tile in ground) {
+            positions.Add(room.InverseTransformPoint(tile.position));
         }
     }
 }
