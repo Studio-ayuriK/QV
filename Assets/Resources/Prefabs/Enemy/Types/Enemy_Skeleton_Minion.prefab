@@ -172,6 +172,8 @@ MonoBehaviour:
   _projectilePrefab: {fileID: 0}
   _projectileSpawnPoint: {fileID: 0}
   _projectileAimHeight: 0.8
+  _attackAngle: 90
+  _attackDirectionReference: {fileID: 0}
 --- !u!114 &2260095586481513436
 MonoBehaviour:
   m_ObjectHideFlags: 0

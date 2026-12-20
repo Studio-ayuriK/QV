@@ -30,22 +30,8 @@ public class EnemyAttackState : EnemyState
             return;
         }
 
+        // 공격 애니메이션 중에는 현재 상태 유지
         if (EnemyController.combat.IsAttackAnimationPlaying) return;
-
-        float distance = GetHorizontalDistance(
-            EnemyController.transform.position,
-            target.position
-        );
-
-        //float exitRange = EnemyController.enemy.AttackRange + AttackExitBuffer;
-        //if (distance > exitRange)
-
-        //// 공격 사거리 이탈
-        //if (distance > EnemyController.enemy.AttackRange)
-        //{
-        //    EnemyStateMachine.ChangeState(EnemyController.chaseState);
-        //    return;
-        //}
 
         // 전방 공격 범위 이탈
         if(!EnemyController.combat.IsTargetInAttackRange(target) )

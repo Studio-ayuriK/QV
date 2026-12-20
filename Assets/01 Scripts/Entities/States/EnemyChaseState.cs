@@ -26,10 +26,7 @@ public class EnemyChaseState : EnemyState
             return;
         }
 
-        float distance = GetHorizontalDistance(EnemyController.transform.position, target.position);
-
         // 공격 사거리 진입
-        //if (distance <= EnemyController.enemy.AttackRange)
         if(EnemyController.combat.IsTargetInAttackRange(target))
         {
             EnemyStateMachine.ChangeState(EnemyController.attackState);

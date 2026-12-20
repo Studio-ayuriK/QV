@@ -9,7 +9,7 @@ public class EnemyCombat : CombatBase
     [SerializeField]
     private AttackType _attackType = AttackType.Melee;
 
-    private const string _AttackLayerName = "Upper Layer";
+    private const string AttackLayerName = "Upper Layer";
     private int _attackLayerIndex = -1;
 
     [Header("Animation Settings")]
@@ -102,7 +102,7 @@ public class EnemyCombat : CombatBase
         if (_detector == null || _animator == null) return false;
 
         //  공격용 Animator Layer 확인
-        _attackLayerIndex = _animator.GetLayerIndex(_AttackLayerName);
+        _attackLayerIndex = _animator.GetLayerIndex(AttackLayerName);
         if (_attackLayerIndex < 0)
         {
             return false;

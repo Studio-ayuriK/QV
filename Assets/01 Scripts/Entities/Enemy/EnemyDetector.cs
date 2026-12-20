@@ -3,25 +3,30 @@ using UnityEngine;
 
 public class EnemyDetector : MonoBehaviour
 {
+    #region Detection Settings
+
     [Header("Detection Settings")]
     [SerializeField] private float _detectionRange = 8f; // 감지 범위
     [SerializeField] private LayerMask _playerLayer;     // 감지 할 플레이어 레이어
     [SerializeField] private float _scanInterval = 0.2f; // 스캔 간격
 
     // 전방 감지 각도
+    [Header("Field Of View Settings")]
     [SerializeField, Range(0f, 360f)]
     private float _fieldOfView = 120f; // 기본값 120도
 
     // 전방 방향을 참조할 Transform
     [SerializeField]
-    private Transform _forwardReference;
+    private Transform _forwardReference;    // 모델이 정면을 바라보지 않는 경우, ForwardReference 를 지정하여 전방 방향을 참조하도록 설정
 
+    #endregion
+
+    #region Detection Status
     public Transform Target { get; private set; }
 
     private readonly Collider[] _players = new Collider[32];
     private float _scanTimer;
-    private bool _isDamageAggroTarget;
-
+    #endregion
 
     private void Awake()
     {
@@ -50,19 +55,16 @@ public class EnemyDetector : MonoBehaviour
         // 기존 타깃 유효성 확인
         if (Target != null)
         {
-            bool isTargetInvalid = !Target.gameObject.activeInHierarchy ||
+            bool isTargetInvalid =
+                !Target.gameObject.activeInHierarchy ||  
                 GetHorizontalDistance(transform.position, Target.position) > _detectionRange;
 
-            // 시야각 확인
-            if (!_isDamageAggroTarget && !IsInFieldOfView(Target.position))
-            {
-                isTargetInvalid = true;
-            }
-            else return;
-        }
-        else
-        {
-            _isDamageAggroTarget = false;
+            // 추격 범위 안에 있다면 시야각과 관계없이 기존 타깃 유지
+            if (!isTargetInvalid)
+                return;
+
+            // 추격 범위를 벗어나거나 비활성화된 경우 타깃 해제
+            Target = null;
         }
 
         // 원형 범위 내 플레이어 감지
@@ -92,10 +94,14 @@ public class EnemyDetector : MonoBehaviour
             if (!candidate.CompareTag("Player"))
                 continue;
 
-            if (!IsInFieldOfView(candidate.position)) continue;
 
             float distance = GetHorizontalDistance(transform.position, candidate.position);
 
+            if(distance > _detectionRange) continue;
+
+            // 시야각 검사
+            if (!IsInFieldOfView(candidate.position)) continue;
+            
             if (distance < nearestDistance)
             {
                 nearestDistance = distance;
@@ -113,8 +119,11 @@ public class EnemyDetector : MonoBehaviour
 
         // 적의 전방 방향
         Transform reference = _forwardReference != null ? _forwardReference : transform;
+
         Vector3 forward = reference.forward;
         forward.y = 0f;
+
+        forward.Normalize(); // 전방 방향 벡터 정규화
 
         // 전방 방향과 타깃 방향 사이의 각도
         float angle = Vector3.Angle(forward, direction);
@@ -142,37 +151,37 @@ public class EnemyDetector : MonoBehaviour
 
         float distance = GetHorizontalDistance(transform.position, attackerTransform.position);
 
+        // 추격 가능 범위 밖에 있으면 타깃으로 지정하지 않음
         if (distance > _detectionRange) return false;
 
         Target = attackerTransform;
-        
-        _isDamageAggroTarget = true;
-    
+
+        // 피격에 의해 지정된 타깃은 시야각과 관계없이 유지
         return true;
 
     }
+
+    #region Gizmos
 
     private void OnDrawGizmosSelected()
     {
         Vector3 origin = transform.position;
 
         Transform reference =
-            _forwardReference != null ? _forwardReference : transform;
+            _forwardReference != null
+                ? _forwardReference
+                : transform;
 
         Vector3 forward = reference.forward;
         forward.y = 0f;
 
-        if (forward.sqrMagnitude < 0.0001f)
-            return;
-
         forward.Normalize();
 
+        // 추격 가능 범위
         Gizmos.color = Color.yellow;
-
-        // 기존 감지 범위
         Gizmos.DrawWireSphere(origin, _detectionRange);
 
-        // 전방 시야각
+        // 전방 감지 시야각
         float halfAngle = _fieldOfView * 0.5f;
 
         Vector3 leftDirection =
@@ -198,4 +207,6 @@ public class EnemyDetector : MonoBehaviour
             forward * _detectionRange
         );
     }
+
+    #endregion
 }

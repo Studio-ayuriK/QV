@@ -89,8 +89,6 @@ public class Enemy : SkeletalEntity
     {
         if(IsDead || damage <= 0) return;
 
-        _enemyController?.detector.TrySetTargetFromDamage(attacker);
-
         int previousHealth = CurrentHealth;
 
         // 공통 체력 감소 처리

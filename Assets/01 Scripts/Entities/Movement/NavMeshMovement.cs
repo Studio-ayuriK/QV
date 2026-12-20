@@ -40,6 +40,9 @@ public class NavMeshMovement : MonoBehaviour, IEnemyMovement
         }
 
         _agent.speed = moveSpeed;
+
+        // 이동 방향에 따라 회전하도록 설정
+        _agent.updateRotation = true;
     }
 
     public void SetDestination(Vector3 destination)
